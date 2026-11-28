@@ -92,14 +92,15 @@ export default function RootLayout() {
     restoreSession();
   }, [versionChecked, updateRequired, restoreSession]);
 
-  // Register the PWA service worker on web so Safari "Add to Home Screen"
-  // installs work and static assets are cached for offline resilience.
+  // SPIM Lite is online-only: no service worker. Unregister any worker left
+  // over from earlier builds (it intercepted API requests and caused iOS PWA
+  // "network error"). Safari "Add to Home Screen" works without one.
   useEffect(() => {
     if (Platform.OS === 'web' && 'serviceWorker' in navigator) {
       (navigator as any).serviceWorker
-        .register('/sw.js')
-        .then(() => console.log('SW registered'))
-        .catch((err: unknown) => console.log('SW error:', err));
+        .getRegistrations()
+        .then((regs: any[]) => regs.forEach(r => r.unregister()))
+        .catch(() => { /* ignore */ });
     }
   }, []);
 
